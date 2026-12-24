@@ -53,11 +53,17 @@ export function normalizeDate(value: unknown): string {
     return `${y}-${m}-${d}`;
   }
 
-  // Excel 시리얼 넘버인 경우
+  // Excel 시리얼 넘버인 경우 (1900 date system, UTC 기준 순수 계산으로 XLSX.SSF undefined 방지)
   if (typeof value === 'number' && Number.isFinite(value)) {
-    const parsed = XLSX.SSF.parse_date_code(value);
-    if (parsed && parsed.y && parsed.m && parsed.d) {
-      return `${parsed.y}-${String(parsed.m).padStart(2, '0')}-${String(parsed.d).padStart(2, '0')}`;
+    const serial = Math.floor(value);
+    if (serial > 0) {
+      // Excel 1900 epoch: 1899-12-30 (1900-02-29 윤년 버그 보정 포함)
+      const utcMs = Date.UTC(1899, 11, 30) + serial * 86400000;
+      const d = new Date(utcMs);
+      const y = d.getUTCFullYear();
+      const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+      const day = String(d.getUTCDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
     }
   }
 

@@ -158,22 +158,38 @@ export function UploadReportModal({ report, onClose }: UploadReportModalProps) {
             </div>
 
             {/* Extra Metadata Note */}
-            {(report.internalDuplicates > 0 || report.invalidRows > 0) && (
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600 ring-1 ring-slate-200/80">
-                <span>
-                  기존 DB 동일 중복: <strong className="text-slate-900">{report.skippedCount.toLocaleString()}건</strong>
-                </span>
-                {report.internalDuplicates > 0 && (
-                  <span>
-                    파일 내 자체 중복 자동 제거:{' '}
-                    <strong className="text-amber-700">{report.internalDuplicates.toLocaleString()}건</strong>
-                  </span>
+            {(report.internalDuplicates > 0 ||
+              report.invalidRows > 0 ||
+              (report.mappedColumns && report.mappedColumns.length > 0)) && (
+              <div className="space-y-1.5 rounded-lg bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600 ring-1 ring-slate-200/80">
+                {(report.internalDuplicates > 0 || report.invalidRows > 0) && (
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                    <span>
+                      기존 DB 동일 중복: <strong className="text-slate-900">{report.skippedCount.toLocaleString()}건</strong>
+                    </span>
+                    {report.internalDuplicates > 0 && (
+                      <span>
+                        파일 내 자체 중복 자동 제거:{' '}
+                        <strong className="text-amber-700">{report.internalDuplicates.toLocaleString()}건</strong>
+                      </span>
+                    )}
+                    {report.invalidRows > 0 && (
+                      <span>
+                        접수번호 누락 행 제외:{' '}
+                        <strong className="text-rose-700">{report.invalidRows.toLocaleString()}건</strong>
+                      </span>
+                    )}
+                  </div>
                 )}
-                {report.invalidRows > 0 && (
-                  <span>
-                    접수번호 누락 행 제외:{' '}
-                    <strong className="text-rose-700">{report.invalidRows.toLocaleString()}건</strong>
-                  </span>
+                {report.mappedColumns && report.mappedColumns.length > 0 && (
+                  <p className="text-[11px] text-slate-500">
+                    매핑 컬럼: <span className="font-mono text-slate-700">{report.mappedColumns.join(' · ')}</span>
+                    {report.emptyDocCount !== undefined && report.emptyDocCount > 0 && (
+                      <span className="ml-2 font-semibold text-rose-600">
+                        (서류명 빈값 {report.emptyDocCount}건)
+                      </span>
+                    )}
+                  </p>
                 )}
               </div>
             )}

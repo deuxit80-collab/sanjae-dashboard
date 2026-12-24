@@ -153,6 +153,11 @@ export async function upsertParsedResults(results: ParseResult[]): Promise<Upser
     await db.batches.put(batch);
   });
 
+  const emptyDocCount = Array.from(mergedIncoming.values()).filter(
+    ({ row }) => !row.documentName
+  ).length;
+  const lastResult = results[results.length - 1];
+
   return {
     batchId,
     fileNames: results.map((r) => r.fileName),
@@ -164,5 +169,8 @@ export async function upsertParsedResults(results: ParseResult[]): Promise<Upser
     updatedCount,
     invalidRows,
     updates,
+    mappedColumns: lastResult?.mappedColumns,
+    rawHeaders: lastResult?.rawHeaders,
+    emptyDocCount,
   };
 }

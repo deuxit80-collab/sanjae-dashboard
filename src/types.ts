@@ -65,6 +65,9 @@ export interface UpsertReport {
   updatedCount: number;
   invalidRows: number;
   updates: StatusUpdateDetail[];
+  mappedColumns?: string[];
+  rawHeaders?: string[];
+  emptyDocCount?: number;
 }
 
 export interface ParsedExcelRow {
@@ -85,6 +88,8 @@ export interface ParseResult {
   validRows: ParsedExcelRow[];
   internalDuplicates: number;
   invalidRows: number;
+  mappedColumns?: string[];
+  rawHeaders?: string[];
 }
 
 export interface BackupPayload {

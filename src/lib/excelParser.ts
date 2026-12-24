@@ -226,6 +226,18 @@ export async function parseCompensationExcel(file: File): Promise<ParseResult> {
   if (currentDocIdx === undefined || !hasNonEmptyInCol(currentDocIdx)) {
     const receiptNoIdx = colIndexMap.get('접수번호') ?? -1;
     const workerIdx = colIndexMap.get('재해자') ?? -1;
+    const DOC_KEYWORDS = ['청구서', '신청서', '진료계획', '휴업급여', '요양', '치료비', '상병', '합병증'];
+
+    const scoreDocColumn = (colIdx: number): number => {
+      let score = 0;
+      const sample = dataRows.slice(0, 60);
+      for (const row of sample) {
+        if (!Array.isArray(row)) continue;
+        const txt = normalizeText(row[colIdx]);
+        if (DOC_KEYWORDS.some((kw) => txt.includes(kw))) score += 1;
+      }
+      return score;
+    };
 
     // 1) 병합 헤더 인접 열 확인 (currentDocIdx + 1, currentDocIdx - 1)
     if (currentDocIdx !== undefined && hasNonEmptyInCol(currentDocIdx + 1)) {
@@ -241,7 +253,39 @@ export async function parseCompensationExcel(file: File): Promise<ParseResult> {
         }
       }
     }
+
+    // 3) 최후 수단: 전체 열 중 서류명 키워드가 가장 많이 포함된 열 자동 선택
+    const stillIdx = colIndexMap.get('신청민원서류명');
+    if (stillIdx === undefined || !hasNonEmptyInCol(stillIdx)) {
+      let bestCol = -1;
+      let bestScore = 0;
+      const maxCols = Math.max(rawHeaderRow.length, ...dataRows.slice(0, 20).map((r) => (Array.isArray(r) ? r.length : 0)));
+      for (let c = 0; c < maxCols; c += 1) {
+        if (Array.from(colIndexMap.values()).includes(c)) continue;
+        const s = scoreDocColumn(c);
+        if (s > bestScore) {
+          bestScore = s;
+          bestCol = c;
+        }
+      }
+      if (bestCol >= 0 && bestScore > 0) {
+        colIndexMap.set('신청민원서류명', bestCol);
+      }
+    }
   }
+
+  const colLetter = (idx: number): string => {
+    let n = idx;
+    let out = '';
+    while (n >= 0) {
+      out = String.fromCharCode((n % 26) + 65) + out;
+      n = Math.floor(n / 26) - 1;
+    }
+    return out;
+  };
+  const mappedColumns = EXPECTED_HEADERS.filter((k) => colIndexMap.has(k)).map(
+    (k) => `${k}(${colLetter(colIndexMap.get(k)!)})`
+  );
 
   const getCell = (row: unknown[], key: HeaderKey): unknown => {
     const idx = colIndexMap.get(key);
@@ -301,5 +345,7 @@ export async function parseCompensationExcel(file: File): Promise<ParseResult> {
     validRows: Array.from(dedupedMap.values()),
     internalDuplicates,
     invalidRows,
+    mappedColumns,
+    rawHeaders: rawHeaderRow,
   };
 }

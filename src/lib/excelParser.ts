@@ -14,10 +14,44 @@ const EXPECTED_HEADERS = [
 
 type HeaderKey = (typeof EXPECTED_HEADERS)[number];
 
-/** 헤더 문자열 공백 제거 정규화 */
+const HEADER_ALIASES: Record<HeaderKey, string[]> = {
+  접수일: ['접수일', '접수일자', '신청일'],
+  접수번호: ['접수번호', '민원접수번호'],
+  신청민원서류명: [
+    '신청민원서류명',
+    '신청민원서류',
+    '민원서류명',
+    '신청서류명',
+    '민원명',
+    '서류명',
+    '신청민원',
+    '서식명',
+  ],
+  재해자: ['재해자', '재해자명', '피재자', '성명', '근로자명'],
+  재해일자: ['재해일자', '재해일', '사고일자', '사고일'],
+  진행상황: ['진행상황', '진행상태', '처리상태', '상태'],
+  대리인명: ['대리인명', '대리인', '신청대리인'],
+  서식출력: ['서식출력', '출력'],
+};
+
+function matchHeaderKey(header: string): HeaderKey | undefined {
+  if (!header) return undefined;
+  // 1) 정확 일치
+  const exact = EXPECTED_HEADERS.find((key) => key === header);
+  if (exact) return exact;
+  // 2) 별칭 일치
+  for (const key of EXPECTED_HEADERS) {
+    if (HEADER_ALIASES[key].some((alias) => header === alias || header.includes(alias))) {
+      return key;
+    }
+  }
+  return undefined;
+}
+
+/** 헤더 문자열 공백·특수공백(NBSP/제로폭) 제거 정규화 */
 function normalizeHeader(value: unknown): string {
   return String(value ?? '')
-    .replace(/\s+/g, '')
+    .replace(/[\s\u00A0\u200B-\u200D\uFEFF]+/g, '')
     .trim();
 }
 
@@ -164,12 +198,14 @@ export async function parseCompensationExcel(file: File): Promise<ParseResult> {
       const hasAnyValue = matrix
         .slice(headerRowIndex + 1)
         .some((row) => normalizeText(row?.[idx]) !== '');
-      if (!hasAnyValue) return;
+      if (hasAnyValue) {
+        validColIndices.push(idx);
+      }
       return;
     }
     validColIndices.push(idx);
-    const matched = EXPECTED_HEADERS.find((key) => key === header);
-    if (matched) {
+    const matched = matchHeaderKey(header);
+    if (matched && !colIndexMap.has(matched)) {
       colIndexMap.set(matched, idx);
     }
   });
@@ -180,12 +216,38 @@ export async function parseCompensationExcel(file: File): Promise<ParseResult> {
     );
   }
 
+  const dataRows = matrix.slice(headerRowIndex + 1);
+
+  // 신청민원서류명 병합 셀(C1:D1 등) 또는 빈 컬럼 자동 보정
+  const hasNonEmptyInCol = (colIdx: number) =>
+    dataRows.some((row) => Array.isArray(row) && normalizeText(row[colIdx]) !== '');
+
+  const currentDocIdx = colIndexMap.get('신청민원서류명');
+  if (currentDocIdx === undefined || !hasNonEmptyInCol(currentDocIdx)) {
+    const receiptNoIdx = colIndexMap.get('접수번호') ?? -1;
+    const workerIdx = colIndexMap.get('재해자') ?? -1;
+
+    // 1) 병합 헤더 인접 열 확인 (currentDocIdx + 1, currentDocIdx - 1)
+    if (currentDocIdx !== undefined && hasNonEmptyInCol(currentDocIdx + 1)) {
+      colIndexMap.set('신청민원서류명', currentDocIdx + 1);
+    } else if (currentDocIdx !== undefined && currentDocIdx > 0 && hasNonEmptyInCol(currentDocIdx - 1)) {
+      colIndexMap.set('신청민원서류명', currentDocIdx - 1);
+    } else if (receiptNoIdx >= 0 && workerIdx > receiptNoIdx + 1) {
+      // 2) 접수번호와 재해자 사이에 있는 비어있지 않은 열을 신청민원서류명으로 자동 매핑
+      for (let c = receiptNoIdx + 1; c < workerIdx; c += 1) {
+        if (hasNonEmptyInCol(c)) {
+          colIndexMap.set('신청민원서류명', c);
+          break;
+        }
+      }
+    }
+  }
+
   const getCell = (row: unknown[], key: HeaderKey): unknown => {
     const idx = colIndexMap.get(key);
     return idx === undefined ? '' : row[idx];
   };
 
-  const dataRows = matrix.slice(headerRowIndex + 1);
   const dedupedMap = new Map<string, ParsedExcelRow>();
   let totalRows = 0;
   let internalDuplicates = 0;

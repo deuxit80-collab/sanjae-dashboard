@@ -111,6 +111,23 @@ export async function upsertParsedResults(results: ParseResult[]): Promise<Upser
         ],
       });
     } else {
+      // 기존에 빈 값으로 저장된 핵심 필드(신청민원서류명 등)가 있으면 자동 보완
+      const needsBackfill =
+        (!existing.documentName && Boolean(row.documentName)) ||
+        (!existing.accidentDate && Boolean(row.accidentDate)) ||
+        (!existing.agentName && Boolean(row.agentName)) ||
+        (!existing.formOutput && Boolean(row.formOutput));
+
+      if (needsBackfill) {
+        toPut.push({
+          ...existing,
+          documentName: existing.documentName || row.documentName,
+          accidentDate: existing.accidentDate || row.accidentDate,
+          agentName: existing.agentName || row.agentName,
+          formOutput: existing.formOutput || row.formOutput,
+          updatedAt: now,
+        });
+      }
       skippedCount += 1;
     }
   }

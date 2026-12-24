@@ -204,24 +204,26 @@ export function App() {
   const currentMeta = TAB_META[activeTab];
 
   return (
-    <div className="min-h-dvh bg-[#f4f6fa] text-slate-900 flex flex-col lg:flex-row">
-      {/* Desktop / Fold7 Landscape Left Sidebar */}
-      <aside className="hidden lg:flex lg:w-[248px] lg:shrink-0 lg:flex-col bg-gradient-to-b from-[#0a1729] via-[#0f223d] to-[#13294b] text-slate-200 border-r border-white/10 lg:sticky lg:top-0 lg:h-dvh">
+    <div className="min-h-dvh bg-[#f6f4ef] text-stone-900 flex flex-col lg:flex-row">
+      {/* Desktop / Fold7 Landscape Left Sidebar — Warm Medical Report Theme */}
+      <aside className="hidden lg:flex lg:w-[248px] lg:shrink-0 lg:flex-col bg-gradient-to-b from-[#0a2d29] via-[#0d3b36] to-[#115e59] text-stone-100 border-r border-teal-950/30 lg:sticky lg:top-0 lg:h-dvh">
         {/* Brand */}
         <div className="flex items-center gap-3 px-5 py-6 border-b border-white/10">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 to-cyan-400 text-white shadow-lg shadow-blue-900/40">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#f6f4ef] text-[#0d3b36] shadow-sm ring-1 ring-amber-300/60">
             <BarChart3 className="h-5 w-5" />
           </div>
           <div className="min-w-0">
-            <p className="text-[15px] font-bold tracking-tight text-white truncate">산재보상 Analytics</p>
-            <p className="text-[11px] font-medium text-blue-200/70 truncate">민원 현황 누적 관리</p>
+            <p className="text-[15px] font-bold tracking-tight text-[#faf8f4] truncate">산재보상 리포트</p>
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-teal-200/80 truncate">
+              Medical Welfare Log
+            </p>
           </div>
         </div>
 
         {/* Navigation */}
         <nav aria-label="주 메뉴" className="flex-1 px-3 py-5 space-y-1">
-          <p className="px-3 mb-2 text-[10px] font-bold uppercase tracking-widest text-slate-400/80">
-            Workspace
+          <p className="px-3 mb-2 text-[10px] font-bold uppercase tracking-widest text-teal-200/60">
+            Report Index
           </p>
           {navItems.map((item) => {
             const Icon = item.icon;
@@ -231,24 +233,24 @@ export function App() {
                 key={item.id}
                 type="button"
                 onClick={() => setActiveTab(item.id)}
-                className={`group flex w-full items-center justify-between gap-2.5 rounded-xl px-3.5 py-2.5 text-[13px] font-semibold transition-all cursor-pointer ${
+                className={`group flex w-full items-center justify-between gap-2.5 rounded-lg px-3.5 py-2.5 text-[13px] font-semibold transition-all cursor-pointer ${
                   active
-                    ? 'bg-white/14 text-white shadow-xs ring-1 ring-white/15'
-                    : 'text-slate-300/85 hover:bg-white/7 hover:text-white'
+                    ? 'bg-[#f6f4ef] text-[#0d3b36] shadow-xs'
+                    : 'text-teal-50/85 hover:bg-white/10 hover:text-white'
                 }`}
               >
                 <span className="flex items-center gap-2.5 min-w-0">
                   <Icon
                     className={`h-[18px] w-[18px] shrink-0 transition-colors ${
-                      active ? 'text-cyan-300' : 'text-slate-400 group-hover:text-slate-200'
+                      active ? 'text-[#0d3b36]' : 'text-teal-200/70 group-hover:text-white'
                     }`}
                   />
                   <span className="truncate">{item.label}</span>
                 </span>
                 {item.count !== undefined && (
                   <span
-                    className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
-                      active ? 'bg-cyan-400/20 text-cyan-200' : 'bg-white/10 text-slate-300'
+                    className={`rounded px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
+                      active ? 'bg-[#0d3b36]/10 text-[#0d3b36]' : 'bg-white/10 text-teal-100'
                     }`}
                   >
                     {item.count.toLocaleString()}
@@ -261,24 +263,24 @@ export function App() {
 
         {/* Bottom Local Storage Status Card */}
         <div className="p-4 border-t border-white/10 space-y-3">
-          <div className="rounded-xl bg-white/6 p-3.5 ring-1 ring-white/10">
-            <div className="flex items-center gap-2 text-xs font-semibold text-emerald-300">
+          <div className="rounded-lg bg-black/15 p-3.5 ring-1 ring-white/10">
+            <div className="flex items-center gap-2 text-xs font-semibold text-amber-300">
               <ShieldCheck className="h-4 w-4 shrink-0" />
-              <span>100% 로컬 보안 모드</span>
+              <span>로컬 전용 보안 저장소</span>
             </div>
-            <p className="mt-1.5 text-[11px] leading-relaxed text-slate-300/80">
-              데이터는 외부로 전송되지 않고 이 기기 IndexedDB에만 저장됩니다.
+            <p className="mt-1.5 text-[11px] leading-relaxed text-teal-50/75">
+              외부 서버 전송 없이 이 기기 브라우저(IndexedDB)에만 보관됩니다.
             </p>
-            <div className="mt-3 pt-2.5 border-t border-white/10 flex items-center justify-between text-[11px] text-slate-300/90 tabular-nums">
+            <div className="mt-3 pt-2.5 border-t border-white/10 flex items-center justify-between text-[11px] text-teal-50/90 tabular-nums">
               <span className="flex items-center gap-1">
-                <Activity className="h-3 w-3 text-cyan-300" />
-                누적 데이터
+                <Activity className="h-3 w-3 text-teal-300" />
+                누적 건수
               </span>
               <strong className="text-white">{allClaims.length.toLocaleString()}건</strong>
             </div>
             {lastUpdatedText && (
-              <p className="mt-1 text-[10px] text-slate-400 tabular-nums text-right">
-                최근 업로드 {lastUpdatedText}
+              <p className="mt-1 text-[10px] text-teal-200/60 tabular-nums text-right">
+                최근 갱신 {lastUpdatedText}
               </p>
             )}
           </div>
@@ -287,28 +289,28 @@ export function App() {
 
       {/* Right Main Shell */}
       <div className="flex-1 min-w-0 flex flex-col pb-20 lg:pb-8">
-        {/* Top Bar */}
-        <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/85 backdrop-blur-xl">
-          <div className="mx-auto max-w-[1380px] px-4 sm:px-6 lg:px-8 h-16 sm:h-[68px] flex items-center justify-between gap-3">
+        {/* Top Bar — Deep Teal on Mobile, Warm Ivory Paper on Desktop */}
+        <header className="sticky top-0 z-30 border-b border-teal-900/15 bg-[#0d3b36] text-white lg:border-[#e4e0d6] lg:bg-[#faf8f4]/90 lg:text-stone-900 backdrop-blur-xl">
+          <div className="mx-auto max-w-[1380px] px-4 sm:px-6 lg:px-8 h-16 sm:h-[70px] flex items-center justify-between gap-3">
             {/* Mobile Brand / Desktop Page Title */}
             <div className="flex items-center gap-3 min-w-0">
-              <div className="lg:hidden flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#0f223d] to-[#2563eb] text-white shadow-xs">
+              <div className="lg:hidden flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#f6f4ef] text-[#0d3b36] shadow-xs">
                 <BarChart3 className="h-5 w-5" />
               </div>
               <div className="min-w-0">
-                <h1 className="text-[15px] sm:text-lg font-bold tracking-tight text-slate-900 truncate">
+                <p className="hidden lg:block text-[10px] font-bold uppercase tracking-widest text-teal-800/80">
+                  Industrial Accident Compensation Report
+                </p>
+                <h1 className="text-[15px] sm:text-lg font-bold tracking-tight truncate">
                   {currentMeta.title}
                 </h1>
-                <p className="hidden sm:block text-[12px] text-slate-500 truncate">
-                  {currentMeta.subtitle}
-                </p>
               </div>
             </div>
 
             {/* Right Controls */}
             <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
               {/* Quick nav on tablet (md only) */}
-              <div className="hidden md:flex lg:hidden items-center gap-1 rounded-xl bg-slate-100 p-1 mr-1">
+              <div className="hidden md:flex lg:hidden items-center gap-1 rounded-lg bg-white/10 p-1 mr-1">
                 {navItems.map((item) => {
                   const Icon = item.icon;
                   const active = activeTab === item.id;
@@ -317,8 +319,8 @@ export function App() {
                       key={item.id}
                       type="button"
                       onClick={() => setActiveTab(item.id)}
-                      className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold cursor-pointer ${
-                        active ? 'bg-white text-[#0f223d] shadow-xs' : 'text-slate-600'
+                      className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-semibold cursor-pointer ${
+                        active ? 'bg-[#f6f4ef] text-[#0d3b36] shadow-xs' : 'text-teal-50/80'
                       }`}
                     >
                       <Icon className="h-3.5 w-3.5" />
@@ -333,11 +335,11 @@ export function App() {
                   value={selectedYear}
                   onChange={(e) => setSelectedYear(e.target.value)}
                   aria-label="기준 연도 선택"
-                  className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 shadow-2xs focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 cursor-pointer"
+                  className="rounded-lg border border-white/25 bg-white/15 px-3 py-2 text-xs font-semibold text-white lg:border-[#d6d2c7] lg:bg-white lg:text-stone-800 shadow-2xs focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-100 cursor-pointer"
                 >
-                  <option value="전체">전체 연도</option>
+                  <option value="전체" className="text-stone-900">전체 연도</option>
                   {availableYears.map((y) => (
-                    <option key={y} value={y}>
+                    <option key={y} value={y} className="text-stone-900">
                       {y}년
                     </option>
                   ))}
@@ -606,10 +608,10 @@ export function App() {
                 type="button"
                 onClick={() => setActiveTab(item.id)}
                 className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors cursor-pointer ${
-                  active ? 'text-[#0f223d]' : 'text-slate-400'
+                  active ? 'text-[#0d3b36]' : 'text-stone-400'
                 }`}
               >
-                <Icon className={`h-5 w-5 ${active ? 'text-[#0f223d]' : 'text-slate-400'}`} />
+                <Icon className={`h-5 w-5 ${active ? 'text-[#0d3b36]' : 'text-stone-400'}`} />
                 <span>{item.mobileLabel}</span>
               </button>
             );
@@ -634,7 +636,7 @@ export function App() {
           aria-live="polite"
           className={`fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 rounded-xl px-4 py-2.5 text-xs font-semibold shadow-xl ring-1 ${
             toast.type === 'success'
-              ? 'bg-[#0f223d] text-white ring-slate-700'
+              ? 'bg-[#0d3b36] text-[#faf8f4] ring-teal-700'
               : 'bg-rose-600 text-white ring-rose-500'
           }`}
         >

@@ -20,7 +20,7 @@ interface DistributionChartsProps {
   onSelectStatus: (status: string) => void;
 }
 
-const DOC_BAR_COLORS = ['#0f223d', '#1e4170', '#2563eb', '#3b82f6', '#60a5fa', '#cbd5e1'];
+const DOC_BAR_COLORS = ['#0d3b36', '#115e59', '#0d9488', '#14b8a6', '#5eead4', '#d6d3cb'];
 
 export function DistributionCharts({
   claims,
@@ -70,7 +70,7 @@ export function DistributionCharts({
       className="grid grid-cols-1 lg:grid-cols-2 gap-4"
     >
       {/* Top 6 Document Types */}
-      <div className="surface-card rounded-2xl p-5 sm:p-6">
+      <div className="surface-card rounded-xl p-5 sm:p-6">
         <div className="flex items-center justify-between gap-2 mb-3">
           <div>
             <h2 className="text-base font-bold text-slate-900">신청민원서류명 TOP 6</h2>
@@ -147,7 +147,7 @@ export function DistributionCharts({
                     return (
                       <Cell
                         key={entry.name}
-                        fill={isSelected ? '#2563eb' : DOC_BAR_COLORS[idx % DOC_BAR_COLORS.length]}
+                        fill={isSelected ? '#d97706' : DOC_BAR_COLORS[idx % DOC_BAR_COLORS.length]}
                         fillOpacity={isDimmed ? 0.35 : 1}
                       />
                     );
@@ -160,7 +160,7 @@ export function DistributionCharts({
       </div>
 
       {/* Status Stacked Bar Distribution */}
-      <div className="surface-card rounded-2xl p-5 sm:p-6 flex flex-col justify-between">
+      <div className="surface-card rounded-xl p-5 sm:p-6 flex flex-col justify-between">
         <div>
           <div className="flex items-center justify-between gap-2 mb-3">
             <div>

@@ -53,8 +53,8 @@ export function UploadDropzone({
           onClick={() => inputRef.current?.click()}
           className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold transition-all cursor-pointer shadow-sm ${
             isDragging
-              ? 'bg-blue-700 text-white ring-2 ring-blue-300'
-              : 'bg-[#1e3a5f] text-white hover:bg-[#162d4a]'
+              ? 'bg-teal-800 text-white ring-2 ring-amber-300'
+              : 'bg-[#0d3b36] text-white hover:bg-[#115e59]'
           } disabled:opacity-60 disabled:cursor-not-allowed`}
         >
           {isProcessing ? (
@@ -105,7 +105,7 @@ export function UploadDropzone({
       />
       <div
         className={`mb-4 flex h-14 w-14 items-center justify-center rounded-2xl transition-colors ${
-          isDragging ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-[#1e3a5f] group-hover:bg-blue-50'
+          isDragging ? 'bg-teal-100 text-teal-800' : 'bg-[#eef5f3] text-[#0d3b36] group-hover:bg-teal-100'
         }`}
       >
         {isProcessing ? (

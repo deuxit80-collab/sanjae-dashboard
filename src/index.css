@@ -2,17 +2,18 @@
 
 @theme {
   --font-sans: "Pretendard Variable", "Pretendard", "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --color-navy-950: #0a1729;
-  --color-navy-900: #0f223d;
-  --color-navy-800: #173256;
-  --color-navy-700: #1e4170;
+  --color-teal-950: #0a2d29;
+  --color-teal-900: #0d3b36;
+  --color-teal-800: #115e59;
+  --color-paper: #f6f4ef;
+  --color-paper-line: #e4e0d6;
 }
 
 @layer base {
   html {
     font-family: var(--font-sans);
-    background-color: #f4f6fa;
-    color: #0f172a;
+    background-color: #f6f4ef;
+    color: #1c1917;
     -webkit-tap-highlight-color: transparent;
     letter-spacing: -0.011em;
   }
@@ -29,18 +30,18 @@
   }
 
   dialog::backdrop {
-    background: rgb(10 23 41 / 0.52);
+    background: rgb(10 45 41 / 0.48);
     backdrop-filter: blur(4px);
     overflow: hidden;
     overscroll-behavior: contain;
   }
 }
 
-/* Executive card surface */
+/* Warm medical report paper card */
 .surface-card {
   background-color: #ffffff;
-  border: 1px solid rgb(226 232 240 / 0.85);
-  box-shadow: 0 1px 2px rgb(15 23 42 / 0.04), 0 4px 16px -4px rgb(15 23 42 / 0.04);
+  border: 1px solid #e4e0d6;
+  box-shadow: 0 1px 2px rgb(28 25 23 / 0.04), 0 6px 18px -10px rgb(13 59 54 / 0.08);
 }
 
 /* Subtle custom scrollbar */
@@ -52,11 +53,11 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgb(148 163 184 / 0.45);
+  background: rgb(168 162 158 / 0.45);
   border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgb(100 116 139 / 0.65);
+  background: rgb(120 113 108 / 0.65);
 }
 
 /* Table sticky & container query helpers */
@@ -86,4 +87,21 @@
   clip-path: inset(50%);
   white-space: nowrap;
   border: 0;
+}
+
+/* Clean print layout for medical/hospital report */
+@media print {
+  aside,
+  header,
+  nav {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+  }
+  .surface-card {
+    box-shadow: none !important;
+    border-color: #d6d3d1 !important;
+    break-inside: avoid;
+  }
 }

@@ -148,7 +148,7 @@ export function ClaimsTable({
   return (
     <section
       aria-label="전체 민원 데이터 테이블"
-      className="rounded-2xl border border-slate-200/90 bg-white shadow-xs overflow-hidden"
+      className="surface-card rounded-2xl overflow-hidden"
     >
       <div className="sr-only-live" role="status" aria-live="polite">
         {liveMsg}

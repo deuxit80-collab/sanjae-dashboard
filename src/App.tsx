@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Activity,
   BarChart3,
   Database,
   Download,
@@ -31,6 +32,25 @@ import { WorkerDirectoryView } from './components/WorkerDirectoryView';
 import { ClaimsTable } from './components/ClaimsTable';
 
 type ActiveTab = 'overview' | 'workers' | 'table' | 'data';
+
+const TAB_META: Record<ActiveTab, { title: string; subtitle: string }> = {
+  overview: {
+    title: '종합 분석 대시보드',
+    subtitle: '누적 민원 핵심 지표 · 전년 대비 월별 실적 · 서류 및 진행상황 분포',
+  },
+  workers: {
+    title: '재해자별 이력 디렉토리',
+    subtitle: '재해자를 선택해 장기·반복 청구 타임라인과 상태 변경 이력을 확인하세요',
+  },
+  table: {
+    title: '전체 민원 데이터 조회',
+    subtitle: '접수번호·재해자·서류명·기간 복합 필터 및 정렬 지원',
+  },
+  data: {
+    title: '데이터 백업 · 업로드 이력',
+    subtitle: '통합 엑셀 내보내기 및 기기 간(PC ↔ 폴드7) JSON 백업·복원',
+  },
+};
 
 export function App() {
   const [allClaims, setAllClaims] = useState<ClaimRecord[]>([]);
@@ -156,136 +176,260 @@ export function App() {
     setDocFilter('전체');
   };
 
-  const navItems: Array<{ id: ActiveTab; label: string; icon: typeof LayoutDashboard }> = [
-    { id: 'overview', label: '대시보드', icon: LayoutDashboard },
-    { id: 'workers', label: '재해자 이력', icon: Users },
-    { id: 'table', label: '전체 민원', icon: Table2 },
-    { id: 'data', label: '백업·이력', icon: Database },
+  const navItems: Array<{
+    id: ActiveTab;
+    label: string;
+    mobileLabel: string;
+    icon: typeof LayoutDashboard;
+    count?: number;
+  }> = [
+    { id: 'overview', label: '종합 대시보드', mobileLabel: '대시보드', icon: LayoutDashboard },
+    { id: 'workers', label: '재해자 이력', mobileLabel: '재해자', icon: Users },
+    {
+      id: 'table',
+      label: '전체 민원 조회',
+      mobileLabel: '전체 민원',
+      icon: Table2,
+      count: yearFilteredClaims.length || undefined,
+    },
+    { id: 'data', label: '백업 · 이력', mobileLabel: '백업·이력', icon: Database },
   ];
 
-  const handleSelectChartDoc = (docName: string) => {
-    setDocFilter(docName);
-  };
+  const lastUpdatedText = useMemo(() => {
+    if (batches.length === 0) return null;
+    const latest = new Date(batches[0].uploadedAt);
+    return latest.toLocaleDateString('ko-KR', { year: 'numeric', month: '2-digit', day: '2-digit' });
+  }, [batches]);
 
-  const handleSelectChartStatus = (status: string) => {
-    setStatusFilter(status);
-  };
+  const currentMeta = TAB_META[activeTab];
 
   return (
-    <div className="min-h-dvh bg-slate-50 text-slate-900 flex flex-col pb-20 md:pb-8">
-      {/* Top Header */}
-      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#1e3a5f] text-white shadow-xs">
-              <BarChart3 className="h-5 w-5" />
-            </div>
-            <div className="min-w-0">
-              <h1 className="text-sm sm:text-base font-bold tracking-tight text-slate-900 truncate">
-                산재 보상 민원 현황 대시보드
-              </h1>
-              <p className="hidden sm:flex items-center gap-1 text-[11px] text-slate-500">
-                <ShieldCheck className="h-3 w-3 text-emerald-600" />
-                100% 로컬 저장 (IndexedDB) · 외부 전송 없음
-              </p>
-            </div>
+    <div className="min-h-dvh bg-[#f4f6fa] text-slate-900 flex flex-col lg:flex-row">
+      {/* Desktop / Fold7 Landscape Left Sidebar */}
+      <aside className="hidden lg:flex lg:w-[248px] lg:shrink-0 lg:flex-col bg-gradient-to-b from-[#0a1729] via-[#0f223d] to-[#13294b] text-slate-200 border-r border-white/10 lg:sticky lg:top-0 lg:h-dvh">
+        {/* Brand */}
+        <div className="flex items-center gap-3 px-5 py-6 border-b border-white/10">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 to-cyan-400 text-white shadow-lg shadow-blue-900/40">
+            <BarChart3 className="h-5 w-5" />
           </div>
-
-          {/* Desktop Navigation Tabs */}
-          <nav aria-label="주 메뉴" className="hidden md:flex items-center gap-1 rounded-xl bg-slate-100 p-1">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const active = activeTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setActiveTab(item.id)}
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
-                    active
-                      ? 'bg-white text-[#1e3a5f] shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5" />
-                  <span>{item.label}</span>
-                </button>
-              );
-            })}
-          </nav>
-
-          {/* Header Actions */}
-          <div className="flex items-center gap-2 shrink-0">
-            {availableYears.length > 0 && (
-              <select
-                value={selectedYear}
-                onChange={(e) => setSelectedYear(e.target.value)}
-                aria-label="기준 연도 선택"
-                className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-semibold text-slate-800 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 cursor-pointer"
-              >
-                <option value="전체">전체 연도</option>
-                {availableYears.map((y) => (
-                  <option key={y} value={y}>
-                    {y}년
-                  </option>
-                ))}
-              </select>
-            )}
-            <UploadDropzone
-              onFilesSelected={handleFilesSelected}
-              isProcessing={isProcessing}
-              compact
-            />
+          <div className="min-w-0">
+            <p className="text-[15px] font-bold tracking-tight text-white truncate">산재보상 Analytics</p>
+            <p className="text-[11px] font-medium text-blue-200/70 truncate">민원 현황 누적 관리</p>
           </div>
         </div>
-      </header>
 
-      {/* Main Content */}
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 sm:px-6 py-5 sm:py-6 space-y-5">
-        {isLoadingDb ? (
-          <div className="flex h-64 items-center justify-center text-sm text-slate-400">
-            로컬 데이터베이스를 불러오는 중...
+        {/* Navigation */}
+        <nav aria-label="주 메뉴" className="flex-1 px-3 py-5 space-y-1">
+          <p className="px-3 mb-2 text-[10px] font-bold uppercase tracking-widest text-slate-400/80">
+            Workspace
+          </p>
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const active = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setActiveTab(item.id)}
+                className={`group flex w-full items-center justify-between gap-2.5 rounded-xl px-3.5 py-2.5 text-[13px] font-semibold transition-all cursor-pointer ${
+                  active
+                    ? 'bg-white/14 text-white shadow-xs ring-1 ring-white/15'
+                    : 'text-slate-300/85 hover:bg-white/7 hover:text-white'
+                }`}
+              >
+                <span className="flex items-center gap-2.5 min-w-0">
+                  <Icon
+                    className={`h-[18px] w-[18px] shrink-0 transition-colors ${
+                      active ? 'text-cyan-300' : 'text-slate-400 group-hover:text-slate-200'
+                    }`}
+                  />
+                  <span className="truncate">{item.label}</span>
+                </span>
+                {item.count !== undefined && (
+                  <span
+                    className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
+                      active ? 'bg-cyan-400/20 text-cyan-200' : 'bg-white/10 text-slate-300'
+                    }`}
+                  >
+                    {item.count.toLocaleString()}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Bottom Local Storage Status Card */}
+        <div className="p-4 border-t border-white/10 space-y-3">
+          <div className="rounded-xl bg-white/6 p-3.5 ring-1 ring-white/10">
+            <div className="flex items-center gap-2 text-xs font-semibold text-emerald-300">
+              <ShieldCheck className="h-4 w-4 shrink-0" />
+              <span>100% 로컬 보안 모드</span>
+            </div>
+            <p className="mt-1.5 text-[11px] leading-relaxed text-slate-300/80">
+              데이터는 외부로 전송되지 않고 이 기기 IndexedDB에만 저장됩니다.
+            </p>
+            <div className="mt-3 pt-2.5 border-t border-white/10 flex items-center justify-between text-[11px] text-slate-300/90 tabular-nums">
+              <span className="flex items-center gap-1">
+                <Activity className="h-3 w-3 text-cyan-300" />
+                누적 데이터
+              </span>
+              <strong className="text-white">{allClaims.length.toLocaleString()}건</strong>
+            </div>
+            {lastUpdatedText && (
+              <p className="mt-1 text-[10px] text-slate-400 tabular-nums text-right">
+                최근 업로드 {lastUpdatedText}
+              </p>
+            )}
           </div>
-        ) : allClaims.length === 0 && activeTab !== 'data' ? (
-          <div className="space-y-5">
-            <UploadDropzone onFilesSelected={handleFilesSelected} isProcessing={isProcessing} />
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs text-slate-600">
-              <div className="rounded-xl border border-slate-200 bg-white p-4">
-                <p className="font-bold text-slate-900">1. 자동 정제 & 중복 제거</p>
-                <p className="mt-1 text-slate-500 leading-relaxed">
-                  병합된 빈 D열 자동 제거, 날짜(YYYY-MM-DD)·접수번호 문자열 정규화, 동일 파일 내 중복 행을 즉시 정리합니다.
-                </p>
+        </div>
+      </aside>
+
+      {/* Right Main Shell */}
+      <div className="flex-1 min-w-0 flex flex-col pb-20 lg:pb-8">
+        {/* Top Bar */}
+        <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/85 backdrop-blur-xl">
+          <div className="mx-auto max-w-[1380px] px-4 sm:px-6 lg:px-8 h-16 sm:h-[68px] flex items-center justify-between gap-3">
+            {/* Mobile Brand / Desktop Page Title */}
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="lg:hidden flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#0f223d] to-[#2563eb] text-white shadow-xs">
+                <BarChart3 className="h-5 w-5" />
               </div>
-              <div className="rounded-xl border border-slate-200 bg-white p-4">
-                <p className="font-bold text-slate-900">2. 누적 Upsert & 상태 이력</p>
-                <p className="mt-1 text-slate-500 leading-relaxed">
-                  기간이 겹치는 엑셀을 다시 올려도 신규만 추가하고 진행상황이 바뀐 건은 변경 이력과 함께 갱신합니다.
-                </p>
-              </div>
-              <div className="rounded-xl border border-slate-200 bg-white p-4">
-                <p className="font-bold text-slate-900">3. 3개년 YoY & 재해자 타임라인</p>
-                <p className="mt-1 text-slate-500 leading-relaxed">
-                  연도별 데이터가 쌓이면 최근 3개년 월별 비교 차트와 재해자별 반복 청구 타임라인을 즉시 확인할 수 있습니다.
+              <div className="min-w-0">
+                <h1 className="text-[15px] sm:text-lg font-bold tracking-tight text-slate-900 truncate">
+                  {currentMeta.title}
+                </h1>
+                <p className="hidden sm:block text-[12px] text-slate-500 truncate">
+                  {currentMeta.subtitle}
                 </p>
               </div>
             </div>
+
+            {/* Right Controls */}
+            <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+              {/* Quick nav on tablet (md only) */}
+              <div className="hidden md:flex lg:hidden items-center gap-1 rounded-xl bg-slate-100 p-1 mr-1">
+                {navItems.map((item) => {
+                  const Icon = item.icon;
+                  const active = activeTab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setActiveTab(item.id)}
+                      className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold cursor-pointer ${
+                        active ? 'bg-white text-[#0f223d] shadow-xs' : 'text-slate-600'
+                      }`}
+                    >
+                      <Icon className="h-3.5 w-3.5" />
+                      <span>{item.mobileLabel}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {availableYears.length > 0 && (
+                <select
+                  value={selectedYear}
+                  onChange={(e) => setSelectedYear(e.target.value)}
+                  aria-label="기준 연도 선택"
+                  className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 shadow-2xs focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 cursor-pointer"
+                >
+                  <option value="전체">전체 연도</option>
+                  {availableYears.map((y) => (
+                    <option key={y} value={y}>
+                      {y}년
+                    </option>
+                  ))}
+                </select>
+              )}
+
+              <UploadDropzone
+                onFilesSelected={handleFilesSelected}
+                isProcessing={isProcessing}
+                compact
+              />
+            </div>
           </div>
-        ) : (
-          <>
-            {activeTab === 'overview' && (
-              <div className="space-y-5">
-                <KpiCards
-                  claims={yearFilteredClaims}
-                  yearLabel={selectedYear === '전체' ? '전체 기간' : `${selectedYear}년`}
+        </header>
+
+        {/* Main Content Area */}
+        <main className="mx-auto w-full max-w-[1380px] flex-1 px-4 sm:px-6 lg:px-8 py-5 sm:py-7 space-y-5 sm:space-y-6">
+          {isLoadingDb ? (
+            <div className="flex h-64 items-center justify-center text-sm text-slate-400">
+              로컬 데이터베이스를 불러오는 중...
+            </div>
+          ) : allClaims.length === 0 && activeTab !== 'data' ? (
+            <div className="space-y-5">
+              <UploadDropzone onFilesSelected={handleFilesSelected} isProcessing={isProcessing} />
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs text-slate-600">
+                <div className="surface-card rounded-2xl p-5">
+                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#0f223d] text-[11px] font-bold text-white">
+                    01
+                  </span>
+                  <p className="mt-3 text-sm font-bold text-slate-900">자동 정제 & 중복 제거</p>
+                  <p className="mt-1.5 text-slate-500 leading-relaxed">
+                    병합된 빈 D열 자동 제거, 날짜(YYYY-MM-DD)·접수번호 문자열 정규화, 동일 파일 내 중복 행을 즉시 정리합니다.
+                  </p>
+                </div>
+                <div className="surface-card rounded-2xl p-5">
+                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-blue-600 text-[11px] font-bold text-white">
+                    02
+                  </span>
+                  <p className="mt-3 text-sm font-bold text-slate-900">누적 Upsert & 상태 이력</p>
+                  <p className="mt-1.5 text-slate-500 leading-relaxed">
+                    기간이 겹치는 엑셀을 다시 올려도 신규만 추가하고 진행상황이 바뀐 건은 변경 이력과 함께 갱신합니다.
+                  </p>
+                </div>
+                <div className="surface-card rounded-2xl p-5">
+                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-600 text-[11px] font-bold text-white">
+                    03
+                  </span>
+                  <p className="mt-3 text-sm font-bold text-slate-900">전년 대비 실적 & 타임라인</p>
+                  <p className="mt-1.5 text-slate-500 leading-relaxed">
+                    연도별 데이터가 쌓이면 작년 vs 올해 월별 실적 비교표와 재해자별 반복 청구 타임라인을 즉시 확인할 수 있습니다.
+                  </p>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <>
+              {activeTab === 'overview' && (
+                <div className="space-y-5 sm:space-y-6">
+                  <KpiCards
+                    claims={yearFilteredClaims}
+                    yearLabel={selectedYear === '전체' ? '전체 기간' : `${selectedYear}년`}
+                  />
+                  <YoYComparisonChart allClaims={allClaims} selectedYear={selectedYear} />
+                  <DistributionCharts
+                    claims={yearFilteredClaims}
+                    activeDocFilter={docFilter}
+                    activeStatusFilter={statusFilter}
+                    onSelectDoc={setDocFilter}
+                    onSelectStatus={setStatusFilter}
+                  />
+                  <ClaimsTable
+                    claims={yearFilteredClaims}
+                    searchQuery={searchQuery}
+                    onSearchChange={setSearchQuery}
+                    statusFilter={statusFilter}
+                    onStatusFilterChange={setStatusFilter}
+                    docFilter={docFilter}
+                    onDocFilterChange={setDocFilter}
+                    onSelectWorker={setSelectedWorker}
+                    onResetFilters={handleResetFilters}
+                  />
+                </div>
+              )}
+
+              {activeTab === 'workers' && (
+                <WorkerDirectoryView
+                  allClaims={yearFilteredClaims}
+                  onSelectWorker={setSelectedWorker}
                 />
-                <YoYComparisonChart allClaims={allClaims} selectedYear={selectedYear} />
-                <DistributionCharts
-                  claims={yearFilteredClaims}
-                  activeDocFilter={docFilter}
-                  activeStatusFilter={statusFilter}
-                  onSelectDoc={handleSelectChartDoc}
-                  onSelectStatus={handleSelectChartStatus}
-                />
+              )}
+
+              {activeTab === 'table' && (
                 <ClaimsTable
                   claims={yearFilteredClaims}
                   searchQuery={searchQuery}
@@ -297,181 +441,160 @@ export function App() {
                   onSelectWorker={setSelectedWorker}
                   onResetFilters={handleResetFilters}
                 />
-              </div>
-            )}
+              )}
 
-            {activeTab === 'workers' && (
-              <WorkerDirectoryView
-                allClaims={yearFilteredClaims}
-                onSelectWorker={setSelectedWorker}
-              />
-            )}
+              {activeTab === 'data' && (
+                <div className="space-y-5">
+                  <UploadDropzone
+                    onFilesSelected={handleFilesSelected}
+                    isProcessing={isProcessing}
+                  />
 
-            {activeTab === 'table' && (
-              <ClaimsTable
-                claims={yearFilteredClaims}
-                searchQuery={searchQuery}
-                onSearchChange={setSearchQuery}
-                statusFilter={statusFilter}
-                onStatusFilterChange={setStatusFilter}
-                docFilter={docFilter}
-                onDocFilterChange={setDocFilter}
-                onSelectWorker={setSelectedWorker}
-                onResetFilters={handleResetFilters}
-              />
-            )}
-
-            {activeTab === 'data' && (
-              <div className="space-y-5">
-                <UploadDropzone
-                  onFilesSelected={handleFilesSelected}
-                  isProcessing={isProcessing}
-                />
-
-                {/* Backup & Export Cards */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs flex flex-col justify-between gap-4">
-                    <div>
-                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 mb-3">
-                        <FileSpreadsheet className="h-5 w-5" />
+                  {/* Backup & Export Cards */}
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="surface-card rounded-2xl p-5 flex flex-col justify-between gap-4">
+                      <div>
+                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/70 mb-3">
+                          <FileSpreadsheet className="h-5 w-5" />
+                        </div>
+                        <h2 className="text-sm font-bold text-slate-900">통합 엑셀 다운로드 (.xlsx)</h2>
+                        <p className="mt-1 text-xs text-slate-500 leading-relaxed">
+                          현재 누적된 전체 민원({allClaims.length.toLocaleString()}건)과 상태 변경 이력을 하나의 엑셀 파일로 내보냅니다.
+                        </p>
                       </div>
-                      <h2 className="text-sm font-bold text-slate-900">통합 엑셀 다운로드 (.xlsx)</h2>
-                      <p className="mt-1 text-xs text-slate-500 leading-relaxed">
-                        현재 누적된 전체 민원({allClaims.length.toLocaleString()}건)과 상태 변경 이력을 하나의 엑셀 파일로 내보냅니다.
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      disabled={allClaims.length === 0}
-                      onClick={() => {
-                        exportClaimsToExcel(allClaims, '전체');
-                        showToast('success', '통합 엑셀 파일 다운로드를 시작했습니다.');
-                      }}
-                      className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-40 cursor-pointer transition-colors"
-                    >
-                      <Download className="h-4 w-4" />
-                      통합 엑셀 다운로드
-                    </button>
-                  </div>
-
-                  <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs flex flex-col justify-between gap-4">
-                    <div>
-                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-700 mb-3">
-                        <Database className="h-5 w-5" />
-                      </div>
-                      <h2 className="text-sm font-bold text-slate-900">JSON 백업 / 복원</h2>
-                      <p className="mt-1 text-xs text-slate-500 leading-relaxed">
-                        PC ↔ 갤럭시 Z 폴드7 기기 이동 시 IndexedDB 전체 데이터를 JSON으로 백업하고 그대로 복원합니다.
-                      </p>
-                    </div>
-                    <div className="flex gap-2">
                       <button
                         type="button"
                         disabled={allClaims.length === 0}
-                        onClick={async () => {
-                          await exportDatabaseToJson();
-                          showToast('success', 'JSON 백업 파일을 저장했습니다.');
+                        onClick={() => {
+                          exportClaimsToExcel(allClaims, '전체');
+                          showToast('success', '통합 엑셀 파일 다운로드를 시작했습니다.');
                         }}
-                        className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#1e3a5f] px-3 py-2.5 text-xs font-semibold text-white hover:bg-[#162d4a] disabled:opacity-40 cursor-pointer transition-colors"
+                        className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-40 cursor-pointer transition-colors"
                       >
-                        <Download className="h-3.5 w-3.5" />
-                        백업
+                        <Download className="h-4 w-4" />
+                        통합 엑셀 다운로드
                       </button>
-                      <input
-                        ref={jsonInputRef}
-                        type="file"
-                        accept=".json"
-                        className="hidden"
-                        onChange={(e) => {
-                          const file = e.target.files?.[0];
-                          if (file) handleJsonRestore(file);
-                        }}
-                      />
+                    </div>
+
+                    <div className="surface-card rounded-2xl p-5 flex flex-col justify-between gap-4">
+                      <div>
+                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-700 ring-1 ring-blue-200/70 mb-3">
+                          <Database className="h-5 w-5" />
+                        </div>
+                        <h2 className="text-sm font-bold text-slate-900">JSON 백업 / 복원</h2>
+                        <p className="mt-1 text-xs text-slate-500 leading-relaxed">
+                          PC ↔ 갤럭시 Z 폴드7 기기 이동 시 IndexedDB 전체 데이터를 JSON으로 백업하고 그대로 복원합니다.
+                        </p>
+                      </div>
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          disabled={allClaims.length === 0}
+                          onClick={async () => {
+                            await exportDatabaseToJson();
+                            showToast('success', 'JSON 백업 파일을 저장했습니다.');
+                          }}
+                          className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#0f223d] px-3 py-2.5 text-xs font-semibold text-white hover:bg-[#173256] disabled:opacity-40 cursor-pointer transition-colors"
+                        >
+                          <Download className="h-3.5 w-3.5" />
+                          백업
+                        </button>
+                        <input
+                          ref={jsonInputRef}
+                          type="file"
+                          accept=".json"
+                          className="hidden"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) handleJsonRestore(file);
+                          }}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => jsonInputRef.current?.click()}
+                          className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 cursor-pointer transition-colors"
+                        >
+                          <Upload className="h-3.5 w-3.5" />
+                          복원
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="surface-card rounded-2xl p-5 flex flex-col justify-between gap-4 border-rose-200/70">
+                      <div>
+                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-50 text-rose-700 ring-1 ring-rose-200/70 mb-3">
+                          <Trash2 className="h-5 w-5" />
+                        </div>
+                        <h2 className="text-sm font-bold text-slate-900">로컬 데이터 초기화</h2>
+                        <p className="mt-1 text-xs text-slate-500 leading-relaxed">
+                          이 브라우저에 저장된 모든 민원 및 업로드 이력을 영구 삭제합니다.
+                        </p>
+                      </div>
                       <button
                         type="button"
-                        onClick={() => jsonInputRef.current?.click()}
-                        className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 cursor-pointer transition-colors"
+                        disabled={allClaims.length === 0 && batches.length === 0}
+                        onClick={handleClearDb}
+                        className="inline-flex items-center justify-center gap-2 rounded-xl border border-rose-300 bg-rose-50 px-4 py-2.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-40 cursor-pointer transition-colors"
                       >
-                        <Upload className="h-3.5 w-3.5" />
-                        복원
+                        <Trash2 className="h-4 w-4" />
+                        전체 데이터 삭제
                       </button>
                     </div>
                   </div>
 
-                  <div className="rounded-2xl border border-rose-200/80 bg-white p-5 shadow-xs flex flex-col justify-between gap-4">
-                    <div>
-                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-50 text-rose-700 mb-3">
-                        <Trash2 className="h-5 w-5" />
+                  {/* Upload History */}
+                  <section className="surface-card rounded-2xl overflow-hidden">
+                    <div className="flex items-center gap-2 border-b border-slate-100 bg-slate-50/70 px-5 py-3.5">
+                      <History className="h-4 w-4 text-slate-500" />
+                      <h2 className="text-sm font-bold text-slate-900">업로드 이력 ({batches.length}건)</h2>
+                    </div>
+                    {batches.length === 0 ? (
+                      <div className="px-5 py-10 text-center text-xs text-slate-400">
+                        아직 업로드 이력이 없습니다.
                       </div>
-                      <h2 className="text-sm font-bold text-slate-900">로컬 데이터 초기화</h2>
-                      <p className="mt-1 text-xs text-slate-500 leading-relaxed">
-                        이 브라우저에 저장된 모든 민원 및 업로드 이력을 영구 삭제합니다.
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      disabled={allClaims.length === 0 && batches.length === 0}
-                      onClick={handleClearDb}
-                      className="inline-flex items-center justify-center gap-2 rounded-xl border border-rose-300 bg-rose-50 px-4 py-2.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-40 cursor-pointer transition-colors"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                      전체 데이터 삭제
-                    </button>
-                  </div>
+                    ) : (
+                      <div className="divide-y divide-slate-100">
+                        {batches.map((b) => (
+                          <div
+                            key={b.id}
+                            className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 text-xs"
+                          >
+                            <div className="min-w-0">
+                              <p className="font-semibold text-slate-900 truncate">{b.fileName}</p>
+                              <p className="text-[11px] text-slate-400 tabular-nums">
+                                {new Date(b.uploadedAt).toLocaleString('ko-KR')}
+                              </p>
+                            </div>
+                            <div className="flex flex-wrap gap-1.5 tabular-nums font-medium">
+                              <span className="rounded-md bg-slate-100 px-2 py-0.5 text-slate-700">
+                                읽음 {b.totalRead}
+                              </span>
+                              <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-emerald-700">
+                                신규 +{b.insertedCount}
+                              </span>
+                              <span className="rounded-md bg-blue-50 px-2 py-0.5 text-blue-700">
+                                변경 {b.updatedCount}
+                              </span>
+                              <span className="rounded-md bg-slate-50 px-2 py-0.5 text-slate-500 ring-1 ring-slate-200/70">
+                                제외 {b.skippedCount + b.internalDuplicates}
+                              </span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </section>
                 </div>
-
-                {/* Upload History */}
-                <section className="rounded-2xl border border-slate-200/90 bg-white shadow-xs overflow-hidden">
-                  <div className="flex items-center gap-2 border-b border-slate-100 bg-slate-50/70 px-5 py-3.5">
-                    <History className="h-4 w-4 text-slate-500" />
-                    <h2 className="text-sm font-bold text-slate-900">업로드 이력 ({batches.length}건)</h2>
-                  </div>
-                  {batches.length === 0 ? (
-                    <div className="px-5 py-10 text-center text-xs text-slate-400">
-                      아직 업로드 이력이 없습니다.
-                    </div>
-                  ) : (
-                    <div className="divide-y divide-slate-100">
-                      {batches.map((b) => (
-                        <div
-                          key={b.id}
-                          className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 text-xs"
-                        >
-                          <div className="min-w-0">
-                            <p className="font-semibold text-slate-900 truncate">{b.fileName}</p>
-                            <p className="text-[11px] text-slate-400 tabular-nums">
-                              {new Date(b.uploadedAt).toLocaleString('ko-KR')}
-                            </p>
-                          </div>
-                          <div className="flex flex-wrap gap-1.5 tabular-nums font-medium">
-                            <span className="rounded-md bg-slate-100 px-2 py-0.5 text-slate-700">
-                              읽음 {b.totalRead}
-                            </span>
-                            <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-emerald-700">
-                              신규 +{b.insertedCount}
-                            </span>
-                            <span className="rounded-md bg-blue-50 px-2 py-0.5 text-blue-700">
-                              변경 {b.updatedCount}
-                            </span>
-                            <span className="rounded-md bg-slate-50 px-2 py-0.5 text-slate-500 ring-1 ring-slate-200/70">
-                              제외 {b.skippedCount + b.internalDuplicates}
-                            </span>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </section>
-              </div>
-            )}
-          </>
-        )}
-      </main>
+              )}
+            </>
+          )}
+        </main>
+      </div>
 
       {/* Mobile Bottom Navigation (Fold7 Folded / Small Screens) */}
       <nav
         aria-label="모바일 하단 메뉴"
-        className="md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur-md pb-safe"
+        className="md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur-xl pb-safe"
       >
         <div className="grid grid-cols-4 h-14">
           {navItems.map((item) => {
@@ -483,11 +606,11 @@ export function App() {
                 type="button"
                 onClick={() => setActiveTab(item.id)}
                 className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors cursor-pointer ${
-                  active ? 'text-[#1e3a5f]' : 'text-slate-400'
+                  active ? 'text-[#0f223d]' : 'text-slate-400'
                 }`}
               >
-                <Icon className={`h-5 w-5 ${active ? 'text-[#1e3a5f]' : 'text-slate-400'}`} />
-                <span>{item.label}</span>
+                <Icon className={`h-5 w-5 ${active ? 'text-[#0f223d]' : 'text-slate-400'}`} />
+                <span>{item.mobileLabel}</span>
               </button>
             );
           })}
@@ -509,9 +632,9 @@ export function App() {
         <div
           role="status"
           aria-live="polite"
-          className={`fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 rounded-xl px-4 py-2.5 text-xs font-semibold shadow-lg ring-1 ${
+          className={`fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 rounded-xl px-4 py-2.5 text-xs font-semibold shadow-xl ring-1 ${
             toast.type === 'success'
-              ? 'bg-slate-900 text-white ring-slate-700'
+              ? 'bg-[#0f223d] text-white ring-slate-700'
               : 'bg-rose-600 text-white ring-rose-500'
           }`}
         >

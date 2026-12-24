@@ -72,7 +72,7 @@ export function WorkerDirectoryView({ allClaims, onSelectWorker }: WorkerDirecto
 
   return (
     <section aria-label="재해자별 이력 디렉토리" className="space-y-4">
-      <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+      <div className="surface-card rounded-2xl p-4 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
         <div className="relative flex-1 max-w-md">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
@@ -118,7 +118,7 @@ export function WorkerDirectoryView({ allClaims, onSelectWorker }: WorkerDirecto
               key={w.workerName}
               type="button"
               onClick={() => onSelectWorker(w.workerName)}
-              className="group text-left rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs transition-all hover:border-blue-300 hover:shadow-md cursor-pointer"
+              className="surface-card group text-left rounded-2xl p-4 transition-all hover:border-blue-300 hover:shadow-md hover:-translate-y-0.5 cursor-pointer"
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-2.5 min-w-0">

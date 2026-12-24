@@ -20,7 +20,7 @@ interface DistributionChartsProps {
   onSelectStatus: (status: string) => void;
 }
 
-const DOC_BAR_COLORS = ['#1e3a5f', '#274c77', '#3b82f6', '#60a5fa', '#93c5fd', '#cbd5e1'];
+const DOC_BAR_COLORS = ['#0f223d', '#1e4170', '#2563eb', '#3b82f6', '#60a5fa', '#cbd5e1'];
 
 export function DistributionCharts({
   claims,
@@ -70,7 +70,7 @@ export function DistributionCharts({
       className="grid grid-cols-1 lg:grid-cols-2 gap-4"
     >
       {/* Top 6 Document Types */}
-      <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
+      <div className="surface-card rounded-2xl p-5 sm:p-6">
         <div className="flex items-center justify-between gap-2 mb-3">
           <div>
             <h2 className="text-base font-bold text-slate-900">신청민원서류명 TOP 6</h2>
@@ -160,7 +160,7 @@ export function DistributionCharts({
       </div>
 
       {/* Status Stacked Bar Distribution */}
-      <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs flex flex-col justify-between">
+      <div className="surface-card rounded-2xl p-5 sm:p-6 flex flex-col justify-between">
         <div>
           <div className="flex items-center justify-between gap-2 mb-3">
             <div>

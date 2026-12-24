@@ -41,7 +41,7 @@ interface MonthlyRow {
   cumulativePrevious: number | null;
 }
 
-const YEAR_COLORS = ['#94a3b8', '#3b82f6', '#1e3a5f'];
+const YEAR_COLORS = ['#cbd5e1', '#2563eb', '#0f223d'];
 
 export function YoYComparisonChart({ allClaims, selectedYear }: YoYComparisonChartProps) {
   const [chartType, setChartType] = useState<'bar' | 'line'>('bar');
@@ -206,7 +206,7 @@ export function YoYComparisonChart({ allClaims, selectedYear }: YoYComparisonCha
   return (
     <section
       aria-label="월별 실적 및 작년 대비 비교"
-      className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs space-y-5"
+      className="surface-card rounded-2xl p-5 sm:p-6 space-y-5"
     >
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-3">

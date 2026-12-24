@@ -27,6 +27,9 @@ import { UploadReportModal } from './components/UploadReportModal';
 import { KpiCards } from './components/KpiCards';
 import { YoYComparisonChart } from './components/YoYComparisonChart';
 import { DistributionCharts } from './components/DistributionCharts';
+import { DonutMetricsCard } from './components/DonutMetricsCard';
+import { TrendAreaChart } from './components/TrendAreaChart';
+import { RightCalendarPanel } from './components/RightCalendarPanel';
 import { WorkerTimelineDrawer } from './components/WorkerTimelineDrawer';
 import { WorkerDirectoryView } from './components/WorkerDirectoryView';
 import { ClaimsTable } from './components/ClaimsTable';
@@ -397,30 +400,61 @@ export function App() {
           ) : (
             <>
               {activeTab === 'overview' && (
-                <div className="space-y-5 sm:space-y-6">
-                  <KpiCards
-                    claims={yearFilteredClaims}
-                    yearLabel={selectedYear === '전체' ? '전체 기간' : `${selectedYear}년`}
-                  />
-                  <YoYComparisonChart allClaims={allClaims} selectedYear={selectedYear} />
-                  <DistributionCharts
-                    claims={yearFilteredClaims}
-                    activeDocFilter={docFilter}
-                    activeStatusFilter={statusFilter}
-                    onSelectDoc={setDocFilter}
-                    onSelectStatus={setStatusFilter}
-                  />
-                  <ClaimsTable
-                    claims={yearFilteredClaims}
-                    searchQuery={searchQuery}
-                    onSearchChange={setSearchQuery}
-                    statusFilter={statusFilter}
-                    onStatusFilterChange={setStatusFilter}
-                    docFilter={docFilter}
-                    onDocFilterChange={setDocFilter}
-                    onSelectWorker={setSelectedWorker}
-                    onResetFilters={handleResetFilters}
-                  />
+                <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_308px] gap-5 items-start">
+                  {/* Left Main Dashboard Area */}
+                  <div className="space-y-5 min-w-0">
+                    <KpiCards
+                      claims={yearFilteredClaims}
+                      yearLabel={selectedYear === '전체' ? '전체 기간' : `${selectedYear}년`}
+                    />
+
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                      <DonutMetricsCard
+                        claims={yearFilteredClaims}
+                        onSelectStatus={(st) =>
+                          setStatusFilter((prev) => (prev === st ? '전체' : st))
+                        }
+                      />
+                      <TrendAreaChart
+                        claims={yearFilteredClaims}
+                        onSelectDoc={(doc) =>
+                          setDocFilter((prev) => (prev === doc ? '전체' : doc))
+                        }
+                      />
+                    </div>
+
+                    <YoYComparisonChart allClaims={allClaims} selectedYear={selectedYear} />
+
+                    <DistributionCharts
+                      claims={yearFilteredClaims}
+                      activeDocFilter={docFilter}
+                      activeStatusFilter={statusFilter}
+                      onSelectDoc={setDocFilter}
+                      onSelectStatus={setStatusFilter}
+                    />
+
+                    <ClaimsTable
+                      claims={yearFilteredClaims}
+                      searchQuery={searchQuery}
+                      onSearchChange={setSearchQuery}
+                      statusFilter={statusFilter}
+                      onStatusFilterChange={setStatusFilter}
+                      docFilter={docFilter}
+                      onDocFilterChange={setDocFilter}
+                      onSelectWorker={setSelectedWorker}
+                      onResetFilters={handleResetFilters}
+                    />
+                  </div>
+
+                  {/* Right Calendar & Solid Summary Cards Panel */}
+                  <div className="xl:sticky xl:top-[86px]">
+                    <RightCalendarPanel
+                      allClaims={allClaims}
+                      onSelectWorker={setSelectedWorker}
+                      onOpenUpload={() => setActiveTab('data')}
+                      onViewAllClaims={() => setActiveTab('table')}
+                    />
+                  </div>
                 </div>
               )}
 
